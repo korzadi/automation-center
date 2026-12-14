@@ -5,7 +5,7 @@
    "id": "ac-Correo-nuevo",
    "name": "Correo nuevo",
    "type": "n8n-nodes-base.gmailTrigger",
-   "typeVersion": 1.2,
+   "typeVersion": 1.4,
    "position": [
     0,
     0

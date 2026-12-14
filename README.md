@@ -9,7 +9,7 @@
 
 ## Linux
 `cp .env.example .env`, rellénalo y `docker compose up -d`. Para migrar datos: `pg_dump` en Railway, `pg_restore` en Linux y usa la MISMA N8N_ENCRYPTION_KEY.
-El compose crea las tablas en la base `n8n` solo la primera vez.
+Las tablas de la app van en la base `automation`: usa `scripts/preparar.sh`.
 
 ## Estado y pendientes
 Ver docs/INFORME.md.
