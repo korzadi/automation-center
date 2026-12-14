@@ -13,7 +13,7 @@ services:
       interval: 5s
       retries: 10
   n8n:
-    image: n8nio/n8n:2.49.9
+    image: n8nio/n8n:3.5.6
     depends_on:
       postgres: {condition: service_healthy}
     ports: ["127.0.0.1:5678:5678"]
@@ -24,6 +24,6 @@ services:
       DB_POSTGRESDB_DATABASE: n8n
       DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?}
-      GENERIC_TIMEZONE: ${TZ}
+      GENERIC_TIMEZONE: ${TZ:-America/New_York}
     volumes: [n8n:/home/node/.n8n]
 volumes: {pg: {}, n8n: {}}
