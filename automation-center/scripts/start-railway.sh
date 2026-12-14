@@ -1,11 +1,15 @@
 #!/bin/sh
 set -eu
 
-USER_FOLDER="${N8N_USER_FOLDER:-/home/node}"
-N8N_DATA_FOLDER="${USER_FOLDER}/.n8n"
-MARKER="${N8N_DATA_FOLDER}/.automation-center-repo-workflows-imported"
+DATA_FOLDER="/home/node/.n8n"
 
-mkdir -p "$N8N_DATA_FOLDER"
+if [ "$(id -u)" = "0" ]; then
+  mkdir -p "$DATA_FOLDER"
+  chown -R node:node "$DATA_FOLDER"
+  exec su -s /bin/sh node "$0" "$@"
+fi
+
+MARKER="${DATA_FOLDER}/.automation-center-repo-workflows-imported"
 
 if [ ! -f "$MARKER" ]; then
   echo "Importing workflows from the Automation Center repository (inactive by default)..."
