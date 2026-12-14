@@ -1,0 +1,54 @@
+{
+ "name": "AC - Registro de errores",
+ "nodes": [
+  {
+   "id": "ac-Error",
+   "name": "Error",
+   "type": "n8n-nodes-base.errorTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "ac-Registrar",
+   "name": "Registrar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO errors(workflow,message) VALUES($1,$2);",
+    "options": {
+     "queryReplacement": "={{ [ $json.workflow?.name || '?', $json.execution?.error?.message || $json.trigger?.error?.message || '?' ] }}"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  }
+ ],
+ "connections": {
+  "Error": {
+   "main": [
+    [
+     {
+      "node": "Registrar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "1ac7ba33838bd26f"
+}

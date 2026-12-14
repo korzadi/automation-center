@@ -1,0 +1,58 @@
+{
+ "name": "AC - Mantenimiento",
+ "nodes": [
+  {
+   "id": "ac-Horario",
+   "name": "Horario",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "15 3 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ac-Limpiar",
+   "name": "Limpiar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE contents SET status='failed' WHERE status='publishing' AND updated_at<now()-interval '1 hour';\nDELETE FROM errors WHERE created_at<now()-interval '90 days';\nDELETE FROM messages WHERE created_at<now()-interval '90 days';\nDELETE FROM moderation_log WHERE created_at<now()-interval '90 days';\nUPDATE media_queue SET status='failed' WHERE status='publishing';\nUPDATE campaigns SET status='failed' WHERE status='sending' AND send_at<now()-interval '1 hour';",
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Horario": {
+   "main": [
+    [
+     {
+      "node": "Limpiar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "e023c7678361c0cf"
+}

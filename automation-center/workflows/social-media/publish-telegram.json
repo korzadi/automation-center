@@ -1,0 +1,190 @@
+{
+ "name": "AC - Publicar en Telegram",
+ "nodes": [
+  {
+   "id": "ac-Horario",
+   "name": "Horario",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 8,14,20 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ac-Reservar",
+   "name": "Reservar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE contents c SET status='publishing', attempts=c.attempts+1 FROM projects p\nWHERE p.id=c.project_id AND p.telegram_chat IS NOT NULL AND c.status='pending' AND c.id IN\n(SELECT DISTINCT ON (project_id) id FROM contents WHERE status='pending' AND published_at>now()-interval '48 hours' ORDER BY project_id,published_at DESC)\nRETURNING c.id,c.title,c.summary,c.url,c.source,p.telegram_chat;",
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Hay-contenido",
+   "name": "Hay contenido",
+   "type": "n8n-nodes-base.filter",
+   "typeVersion": 2.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.id }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Enviar",
+   "name": "Enviar",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "chatId": "={{ $json.telegram_chat }}",
+    "text": "={{ '<b>' + ($json.summary || $json.title).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</b>\\nFuente: ' + $json.source + '\\n' + $json.url.replace(/&/g,'&amp;') }}",
+    "additionalFields": {
+     "parse_mode": "HTML",
+     "appendAttribution": false
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "ac-Marcar-publicado",
+   "name": "Marcar publicado",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "UPDATE contents SET status='published', sent_at=now() WHERE id=$1::bigint;",
+    "options": {
+     "queryReplacement": "={{ [ $('Reservar').item.json.id ] }}"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  },
+  {
+   "id": "ac-Marcar-fallo",
+   "name": "Marcar fallo",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "WITH u AS (UPDATE contents SET status=CASE WHEN attempts<3 THEN 'pending' ELSE 'failed' END WHERE id=$1::bigint)\nINSERT INTO errors(workflow,message) VALUES('publish-telegram',$2);",
+    "options": {
+     "queryReplacement": "={{ [ $('Reservar').item.json.id, String($json.error?.message || $json.error || 'error') ] }}"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  }
+ ],
+ "connections": {
+  "Horario": {
+   "main": [
+    [
+     {
+      "node": "Reservar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reservar": {
+   "main": [
+    [
+     {
+      "node": "Hay contenido",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Hay contenido": {
+   "main": [
+    [
+     {
+      "node": "Enviar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar": {
+   "main": [
+    [
+     {
+      "node": "Marcar publicado",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Marcar fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "ed32fae8332b4043"
+}

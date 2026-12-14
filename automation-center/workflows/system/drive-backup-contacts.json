@@ -1,0 +1,118 @@
+{
+ "name": "AC - Copia de contactos a Drive",
+ "nodes": [
+  {
+   "id": "ac-Horario",
+   "name": "Horario",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 4 * * 0"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ac-Contactos",
+   "name": "Contactos",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT email,name,message,consent_at::text AS consent_at FROM leads;",
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-CSV",
+   "name": "CSV",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "operation": "csv",
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Subir",
+   "name": "Subir",
+   "type": "n8n-nodes-base.googleDrive",
+   "typeVersion": 3,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "name": "={{ 'contactos-' + $now.toFormat('yyyy-MM-dd') + '.csv' }}",
+    "driveId": {
+     "__rl": true,
+     "mode": "list",
+     "value": "My Drive"
+    },
+    "folderId": {
+     "__rl": true,
+     "mode": "id",
+     "value": "ID_CARPETA_PRIVADA"
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Horario": {
+   "main": [
+    [
+     {
+      "node": "Contactos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contactos": {
+   "main": [
+    [
+     {
+      "node": "CSV",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CSV": {
+   "main": [
+    [
+     {
+      "node": "Subir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "d0f51c2289f4ea64"
+}

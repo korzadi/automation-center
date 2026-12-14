@@ -1,0 +1,63 @@
+{
+ "name": "AC - Gmail clasificación",
+ "nodes": [
+  {
+   "id": "ac-Correo-nuevo",
+   "name": "Correo nuevo",
+   "type": "n8n-nodes-base.gmailTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "pollTimes": {
+     "item": [
+      {
+       "mode": "everyX",
+       "value": 15,
+       "unit": "minutes"
+      }
+     ]
+    },
+    "simple": true,
+    "filters": {}
+   }
+  },
+  {
+   "id": "ac-Clasificar",
+   "name": "Clasificar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO messages(id,sender,subject,category) VALUES($1,$2,$3,\nCASE WHEN lower($3) ~ '(factura|pago|invoice)' THEN 'facturacion'\n WHEN lower($3) ~ '(error|soporte|ayuda|problema)' THEN 'soporte' ELSE 'general' END)\nON CONFLICT (id) DO NOTHING;",
+    "options": {
+     "queryReplacement": "={{ [ $json.id, String($json.From || $json.from?.text || ''), String($json.Subject || $json.subject || '') ] }}"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Correo nuevo": {
+   "main": [
+    [
+     {
+      "node": "Clasificar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "f0bd75fe755ae4f7"
+}

@@ -1,0 +1,118 @@
+{
+ "name": "AC - Ingesta RSS",
+ "nodes": [
+  {
+   "id": "ac-Horario",
+   "name": "Horario",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 7,13,19 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ac-Fuentes",
+   "name": "Fuentes",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT project_id,source,url,topic FROM feeds;",
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Leer-RSS",
+   "name": "Leer RSS",
+   "type": "n8n-nodes-base.rssFeedRead",
+   "typeVersion": 1.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "url": "={{ $json.url }}",
+    "options": {}
+   },
+   "onError": "continueRegularOutput",
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  },
+  {
+   "id": "ac-Guardar",
+   "name": "Guardar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO contents(project_id,title,url,source,topic,published_at)\nSELECT $6::bigint,$1,$2,$3,$4,COALESCE(NULLIF($5,'')::timestamptz,now())\nWHERE $1<>'' AND $2<>''\nON CONFLICT (project_id,url) DO NOTHING;",
+    "options": {
+     "queryReplacement": "={{ [ $json.title || '', $json.link || '', $('Fuentes').item.json.source, $('Fuentes').item.json.topic, $json.isoDate || '', $('Fuentes').item.json.project_id ] }}"
+    }
+   },
+   "retryOnFail": true,
+   "maxTries": 3,
+   "waitBetweenTries": 5000
+  }
+ ],
+ "connections": {
+  "Horario": {
+   "main": [
+    [
+     {
+      "node": "Fuentes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fuentes": {
+   "main": [
+    [
+     {
+      "node": "Leer RSS",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer RSS": {
+   "main": [
+    [
+     {
+      "node": "Guardar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "804ae0c3bf76c311"
+}

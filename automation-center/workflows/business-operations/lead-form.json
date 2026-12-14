@@ -1,0 +1,162 @@
+{
+ "name": "AC - Formulario de contacto",
+ "nodes": [
+  {
+   "id": "ac-Webhook",
+   "name": "Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "ac-lead",
+    "authentication": "headerAuth",
+    "responseMode": "responseNode",
+    "options": {}
+   },
+   "webhookId": "ac-lead-0001"
+  },
+  {
+   "id": "ac-Guardar",
+   "name": "Guardar",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "INSERT INTO leads(email,name,message) SELECT lower(trim($1)),$2,$3 WHERE $4='true' AND (SELECT count(*) FROM leads WHERE consent_at>now()-interval '1 minute')<20\nON CONFLICT (email) DO UPDATE SET message=EXCLUDED.message RETURNING id;",
+    "options": {
+     "queryReplacement": "={{ [ String($json.body.email || ''), String($json.body.name || ''), String($json.body.message || ''), String($json.body.consent === true) ] }}"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "ac-Guardado",
+   "name": "Guardado",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "c1",
+       "leftValue": "={{ $json.id }}",
+       "rightValue": "",
+       "operator": {
+        "type": "string",
+        "operation": "notEmpty",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Aceptado",
+   "name": "Aceptado",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ {ok: true} }}",
+    "options": {
+     "responseCode": 200
+    }
+   }
+  },
+  {
+   "id": "ac-Rechazado",
+   "name": "Rechazado",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    720,
+    200
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ {ok: false} }}",
+    "options": {
+     "responseCode": 400
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Guardar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar": {
+   "main": [
+    [
+     {
+      "node": "Guardado",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Rechazado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardado": {
+   "main": [
+    [
+     {
+      "node": "Aceptado",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Rechazado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "3b53094c4f0be4de"
+}

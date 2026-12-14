@@ -1,0 +1,86 @@
+{
+ "name": "AC - Informe diario",
+ "nodes": [
+  {
+   "id": "ac-Horario",
+   "name": "Horario",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "0 22 * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ac-Métricas",
+   "name": "Métricas",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT\n (SELECT count(*) FROM contents WHERE sent_at>now()-interval '24 hours') AS telegram,\n (SELECT count(*) FROM publications WHERE status='published' AND created_at>now()-interval '24 hours') AS otras,\n (SELECT count(*) FROM publications WHERE status='failed' AND created_at>now()-interval '24 hours') AS fallidas,\n (SELECT count(*) FROM errors WHERE created_at>now()-interval '24 hours') AS errores,\n (SELECT COALESCE(sum(tokens),0) FROM ai_usage WHERE created_at>now()-interval '24 hours') AS tokens,\n (SELECT count(*) FROM leads WHERE consent_at>now()-interval '24 hours') AS contactos;",
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Enviar-informe",
+   "name": "Enviar informe",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "chatId": "TU_CHAT_ID_PRIVADO",
+    "text": "={{ 'Informe 24 h\\nTelegram: ' + $json.telegram + '\\nOtras redes: ' + $json.otras + '\\nFallidas: ' + $json.fallidas + '\\nErrores: ' + $json.errores + '\\nTokens IA: ' + $json.tokens + '\\nContactos: ' + $json.contactos }}",
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Horario": {
+   "main": [
+    [
+     {
+      "node": "Métricas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Métricas": {
+   "main": [
+    [
+     {
+      "node": "Enviar informe",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "19c703ea38381275"
+}

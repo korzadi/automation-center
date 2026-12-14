@@ -1,0 +1,134 @@
+{
+ "name": "AC - Generar imagen",
+ "nodes": [
+  {
+   "id": "ac-Manual",
+   "name": "Manual",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "ac-Petición",
+   "name": "Petición",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{json:{prompt:'Ilustración tecnológica sin texto', model:'TU_MODELO_DE_IMAGEN'}}];"
+   }
+  },
+  {
+   "id": "ac-Generar",
+   "name": "Generar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/images/generations",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({model:$json.model,prompt:$json.prompt,n:1}) }}",
+    "options": {
+     "timeout": 120000
+    }
+   }
+  },
+  {
+   "id": "ac-A-archivo",
+   "name": "A archivo",
+   "type": "n8n-nodes-base.convertToFile",
+   "typeVersion": 1.1,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "operation": "toBinary",
+    "sourceProperty": "data[0].b64_json",
+    "options": {}
+   }
+  },
+  {
+   "id": "ac-Revisar",
+   "name": "Revisar",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "operation": "sendPhoto",
+    "chatId": "TU_CHAT_ID_PRIVADO",
+    "binaryData": true,
+    "binaryPropertyName": "data",
+    "additionalFields": {}
+   }
+  }
+ ],
+ "connections": {
+  "Manual": {
+   "main": [
+    [
+     {
+      "node": "Petición",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Petición": {
+   "main": [
+    [
+     {
+      "node": "Generar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Generar": {
+   "main": [
+    [
+     {
+      "node": "A archivo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "A archivo": {
+   "main": [
+    [
+     {
+      "node": "Revisar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1"
+ },
+ "id": "4993b8549cebd484"
+}
